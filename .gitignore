@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# Virtual Environments
+venv/
+env/
+.venv/
+.env/
+
+# IDEs
+.vscode/
+.idea/
+
+# System Files
+.DS_Store
+Thumbs.db
+
+# Project specific generated data
+# We ignore the generated shares, keys, and results, but we want to keep the folders
+data/shares/*
+!data/shares/.gitkeep
+data/keys/*
+!data/keys/.gitkeep
+data/results/*
+!data/results/.gitkeep
+data/*.enc

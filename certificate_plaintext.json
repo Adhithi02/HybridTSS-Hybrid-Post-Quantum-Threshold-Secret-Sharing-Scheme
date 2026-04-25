@@ -1,0 +1,23 @@
+{
+  "document_type": "Degree Certificate",
+  "institution": "National Institute of Technology, Karnataka",
+  "student": {
+    "name": "Adhithi C Iyer",
+    "roll_number": "XXCS21001",
+    "programme": "B.E. Computer Science and Engineering",
+    "semester": 8,
+    "year_of_graduation": 2025
+  },
+  "co_authors": ["Akshatha N", "Anshika Prashanth"],
+  "academic_record": {
+    "CGPA": 9.14,
+    "subjects": [
+      {"code": "CS601", "name": "Network Programming and Security",       "grade": "O"},
+      {"code": "CS602", "name": "Cryptography and Information Security",   "grade": "A+"},
+      {"code": "CS603", "name": "Distributed Systems",                     "grade": "A+"}
+    ]
+  },
+  "issued_date": "2025-05-15",
+  "valid_until": "lifetime",
+  "protection": "AES-256-GCM key split via Shamir (K=3, N=5) with ML-KEM-768 channels"
+}

@@ -1,0 +1,4 @@
+pycryptodome>=3.20.0
+liboqs-python>=0.12.0
+colorama>=0.4.6
+matplotlib>=3.8.0
