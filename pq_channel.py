@@ -23,8 +23,20 @@ try:
     _k.generate_keypair()
     PQ_AVAILABLE = True
     del _oqs_test, _k
-except Exception:
+except BaseException:
     PQ_AVAILABLE = False
+
+
+def get_channel_mode_label():
+    return "ML-KEM-768" if PQ_AVAILABLE else "Classical"
+
+def get_channel_mode_title():
+    return "ML-KEM-768 Mode" if PQ_AVAILABLE else "Classical Fallback Mode"
+
+def get_channel_security_description():
+    if PQ_AVAILABLE:
+        return "ML-KEM-768 encrypted TCP channels"
+    return "Classical AES-256-GCM fallback channels"
 # ─────────────────────────────────────────────────────────
 
 

@@ -12,6 +12,11 @@ import io
 # Force UTF-8 for Windows console before colorama wraps stdout
 os.environ["PYTHONIOENCODING"] = "utf-8"
 
+import time
+
+from config import NODES, K
+from pq_channel import get_channel_mode_label
+
 import colorama
 from colorama import Fore, Back, Style
 colorama.init(autoreset=True)
@@ -95,7 +100,8 @@ def print_banner():
     print(_box_top(colour=C_TITLE))
     print(_box_empty(C_TITLE))
     print(_box_line(f"{C_TITLE}HybridTSS — Hybrid Post-Quantum Threshold SSS{C_RESET}", C_TITLE))
-    print(_box_line(f"{C_DIM}Degree Certificate Custody  |  ML-KEM-768 + Shamir{C_RESET}", C_TITLE))
+    mode_lbl = get_channel_mode_label()
+    print(_box_line(f"{C_DIM}Secure Academic Integrity System  |  {mode_lbl} + Shamir{C_RESET}", C_TITLE))
     print(_box_line(f"{C_DIM}Network Programming & Security — Sem 6{C_RESET}", C_TITLE))
     print(_box_empty(C_TITLE))
     print(_box_bottom(C_TITLE))
@@ -217,7 +223,7 @@ def print_warn(message: str):
 def print_share_collected(node_id: int, role: str):
     """Print share collection confirmation."""
     print(f"{INDENT}{C_CRYPTO}◈  Share collected from Node {node_id} ({role}) "
-          f"via ML-KEM-768{C_RESET}")
+          f"via {get_channel_mode_label()}{C_RESET}")
 
 
 # ═══════════════════════════════════════════════════════════
@@ -328,8 +334,8 @@ def print_security_layers():
     print(_box_top("Security Architecture", C_TITLE))
     print(_box_empty(C_TITLE))
     print(_box_line(f"{C_CRYPTO}Layer 1:{C_RESET}  Shamir (K,N) over Mersenne prime — QS by design", C_TITLE))
-    print(_box_line(f"{C_CRYPTO}Layer 2:{C_RESET}  AES-256-GCM certificate encryption", C_TITLE))
-    print(_box_line(f"{C_CRYPTO}Layer 3:{C_RESET}  ML-KEM-768 (FIPS 203) share channels", C_TITLE))
+    print(_box_line(f"{C_CRYPTO}Layer 2:{C_RESET}  AES-256-GCM payload encryption", C_TITLE))
+    print(_box_line(f"{C_CRYPTO}Layer 3:{C_RESET}  {get_channel_mode_label()} share channels", C_TITLE))
     print(_box_empty(C_TITLE))
     print(_box_bottom(C_TITLE))
     print()

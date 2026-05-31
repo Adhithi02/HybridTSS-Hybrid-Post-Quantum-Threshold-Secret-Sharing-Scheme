@@ -28,3 +28,23 @@ data/keys/*
 data/results/*
 !data/results/.gitkeep
 data/*.enc
+# Virtual environments
+venv/
+venv_wsl/
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated outputs
+data/reports/
+data/encrypted/
+data/results/
+data/shares/
+
+# Secrets / encrypted artifacts
+*.enc
+
+# OS files
+.DS_Store
+Thumbs.db

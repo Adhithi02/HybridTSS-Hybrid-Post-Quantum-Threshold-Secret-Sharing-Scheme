@@ -94,7 +94,8 @@ def run_dealer(ui_callbacks: dict) -> bool:
         return False
 
     # ── 5. Distribute shares to nodes ────────────────────
-    mode_str = "ML-KEM-768" if PQ_AVAILABLE else "Classical"
+    from pq_channel import get_channel_mode_label
+    mode_str = get_channel_mode_label()
     step(f"Distributing shares to {N} nodes via {mode_str} channels...")
     print()
 
@@ -103,10 +104,21 @@ def run_dealer(ui_callbacks: dict) -> bool:
         nid = node["id"]
         sock = None
         try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(TIMEOUT)
-            sock.connect((node["host"], node["port"]))
-            tcp_connect(nid, node["role"], node["host"], node["port"])
+            import time
+            for attempt in range(3):
+                try:
+                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    sock.settimeout(TIMEOUT)
+                    sock.connect((node["host"], node["port"]))
+                    tcp_connect(nid, node["role"], node["host"], node["port"])
+                    break
+                except (ConnectionRefusedError, TimeoutError, OSError):
+                    if sock: sock.close()
+                    sock = None
+                    if attempt < 2:
+                        time.sleep(1.0)
+            if not sock:
+                raise ConnectionRefusedError("Retries exhausted")
 
             # a. Get public key
             tcp_transmit(nid, "TX", "Requesting public key")
@@ -141,10 +153,21 @@ def run_dealer(ui_callbacks: dict) -> bool:
             enc_blob = PQChannel.encrypt_payload(shared_secret, share_dict)
 
             # e. Store share at node (new connection)
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(TIMEOUT)
-            sock.connect((node["host"], node["port"]))
-            tcp_connect(nid, node["role"], node["host"], node["port"])
+            for attempt in range(3):
+                try:
+                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    sock.settimeout(TIMEOUT)
+                    sock.connect((node["host"], node["port"]))
+                    tcp_connect(nid, node["role"], node["host"], node["port"])
+                    break
+                except (ConnectionRefusedError, TimeoutError, OSError):
+                    if sock: sock.close()
+                    sock = None
+                    if attempt < 2:
+                        import time
+                        time.sleep(1.0)
+            if not sock:
+                raise ConnectionRefusedError("Retries exhausted")
 
             payload = {
                 "action": "store_share",

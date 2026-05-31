@@ -25,6 +25,11 @@ from pq_channel import PQChannel, PQ_AVAILABLE
 
 sys.path.insert(0, BASE_DIR)
 
+def safe_print(*args, **kwargs):
+    try:
+        print(*args, **kwargs)
+    except OSError:
+        pass
 
 class ShareNode:
     """
@@ -59,6 +64,7 @@ class ShareNode:
 
         self.kem_lock   = threading.Lock()
         self.share_lock = threading.Lock()
+        self.in_memory_share = None
 
         self.kem_obj, self.public_key = PQChannel.generate_keypair()
 
@@ -68,7 +74,7 @@ class ShareNode:
             f.write(self.public_key)
 
         mode_str = "ML-KEM-768" if PQ_AVAILABLE else "CLASSICAL-FALLBACK"
-        print(f"[Node {node_id}] READY | {self.role} | port {self.port} | {mode_str}",
+        safe_print(f"[Node {node_id}] READY | {self.role} | port {self.port} | {mode_str}",
               flush=True)
 
     def start(self):
@@ -82,7 +88,7 @@ class ShareNode:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         srv.bind((self.host, self.port))
         srv.listen(10)
-        print(f"[Node {self.node_id}] Listening on {self.host}:{self.port}",
+        safe_print(f"[Node {self.node_id}] Listening on {self.host}:{self.port}",
               flush=True)
         while True:
             try:
@@ -94,7 +100,7 @@ class ShareNode:
                 )
                 t.start()
             except Exception as e:
-                print(f"[Node {self.node_id}] Accept error: {e}", flush=True)
+                safe_print(f"[Node {self.node_id}] Accept error: {e}", flush=True)
 
     def _handle_client(self, conn, addr):
         """
@@ -115,8 +121,10 @@ class ShareNode:
             else:
                 send_msg(conn, {"status": "error", "message": "unknown action"})
         except Exception as e:
+            import traceback
+            tb = traceback.format_exc()
             try:
-                send_msg(conn, {"status": "error", "message": str(e)})
+                send_msg(conn, {"status": "error", "message": f"{str(e)}\n{tb}"})
             except Exception:
                 pass
         finally:
@@ -148,49 +156,74 @@ class ShareNode:
             ss = PQChannel.decapsulate(self.kem_obj, kem_ct)
 
         transit = PQChannel.decrypt_payload(ss, enc_blob)
+        purpose = transit.get("purpose", "certificate")
 
-        share = {
-            "node_id": hex_to_int(transit["node_id"]),
-            "x":       hex_to_int(transit["x"]),
-            "y_low":   hex_to_int(transit["y_low"]),
-            "y_high":  hex_to_int(transit["y_high"])
-        }
-
-        path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
         with self.share_lock:
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(share, f)
+            if purpose == "certificate":
+                share = {
+                    "node_id": hex_to_int(transit["node_id"]),
+                    "x":       hex_to_int(transit["x"]),
+                    "y_low":   hex_to_int(transit["y_low"]),
+                    "y_high":  hex_to_int(transit["y_high"])
+                }
+                self.in_memory_share = share
+                path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
+            else:
+                share = transit.get("payload", transit)
+                path = os.path.join(SHARES_DIR, f"node_{self.node_id}_{purpose}.json")
 
-        print(f"[Node {self.node_id}] Share stored ✓", flush=True)
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(share, f)
+            except OSError as e:
+                safe_print(f"[Node {self.node_id}] Warning: Could not write share to disk ({e}).", flush=True)
+
+        safe_print(f"[Node {self.node_id}] Share ({purpose}) stored ✓", flush=True)
         send_msg(conn, {"status": "stored"})
 
     def _get_share(self, conn, msg):
         """
         Serve share encrypted via PQ channel.
 
-        msg keys: kem_ciphertext (hex)
+        msg keys: kem_ciphertext (hex), purpose (optional string)
         """
-        path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
+        purpose = msg.get("purpose", "certificate")
         with self.share_lock:
-            if not os.path.exists(path):
-                send_msg(conn, {"status": "error", "message": "share not initialised"})
-                return
-            with open(path, "r", encoding="utf-8") as f:
-                share = json.load(f)
+            if purpose == "certificate":
+                share = self.in_memory_share
+                path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
+            else:
+                share = None
+                path = os.path.join(SHARES_DIR, f"node_{self.node_id}_{purpose}.json")
+
+            if share is None:
+                if not os.path.exists(path):
+                    send_msg(conn, {"status": "error", "message": "share not initialised"})
+                    return
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        share = json.load(f)
+                except OSError as e:
+                    send_msg(conn, {"status": "error", "message": f"could not read share from disk: {e}"})
+                    return
 
         kem_ct = hex_to_bytes(msg["kem_ciphertext"])
         with self.kem_lock:
             ss = PQChannel.decapsulate(self.kem_obj, kem_ct)
 
-        transit = {
-            "node_id": int_to_hex(share["node_id"]),
-            "x":       int_to_hex(share["x"]),
-            "y_low":   int_to_hex(share["y_low"]),
-            "y_high":  int_to_hex(share["y_high"])
-        }
+        if purpose == "certificate":
+            transit = {
+                "node_id": int_to_hex(share["node_id"]),
+                "x":       int_to_hex(share["x"]),
+                "y_low":   int_to_hex(share["y_low"]),
+                "y_high":  int_to_hex(share["y_high"])
+            }
+        else:
+            transit = {"payload": share}
+
         enc_blob = PQChannel.encrypt_payload(ss, transit)
 
-        print(f"[Node {self.node_id}] Share served ✓", flush=True)
+        safe_print(f"[Node {self.node_id}] Share ({purpose}) served ✓", flush=True)
         send_msg(conn, {"status": "ok", "encrypted_share": bytes_to_hex(enc_blob)})
 
     def _get_share_plain(self, conn):
@@ -198,13 +231,19 @@ class ShareNode:
         Serve share as raw JSON — no PQ wrapping.
         Used by benchmark.py classic mode ONLY.
         """
-        path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
         with self.share_lock:
-            if not os.path.exists(path):
-                send_msg(conn, {"status": "error", "message": "share not initialised"})
-                return
-            with open(path, "r", encoding="utf-8") as f:
-                share = json.load(f)
+            share = self.in_memory_share
+            if share is None:
+                path = os.path.join(SHARES_DIR, f"node_{self.node_id}.json")
+                if not os.path.exists(path):
+                    send_msg(conn, {"status": "error", "message": "share not initialised"})
+                    return
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        share = json.load(f)
+                except OSError as e:
+                    send_msg(conn, {"status": "error", "message": f"could not read share from disk: {e}"})
+                    return
         transit = {
             "node_id": int_to_hex(share["node_id"]),
             "x":       int_to_hex(share["x"]),

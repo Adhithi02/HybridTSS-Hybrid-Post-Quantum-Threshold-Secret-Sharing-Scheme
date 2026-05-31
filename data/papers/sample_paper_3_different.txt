@@ -1,0 +1,81 @@
+Deep Learning Approaches for Short-Term Solar and Wind Energy Output Forecasting in Smart Grid Applications
+
+Authors: Meera Chandrasekaran, Vikram Balasubramanian, Fatima Al-Rashid, Kwame Asante
+Institution: Renewable Energy Systems Laboratory, National University of Singapore
+Conference: Proceedings of the IEEE International Conference on Sustainable Energy Technologies, 2023
+Keywords: renewable energy forecasting, solar power prediction, wind energy, deep learning, smart grid, LSTM, attention mechanism, time series forecasting, energy management
+
+Abstract
+
+The rapid expansion of renewable energy sources such as solar photovoltaic and wind power into electricity grids introduces significant challenges for grid operators due to the inherently intermittent and weather-dependent nature of these energy sources. Accurate short-term forecasting of renewable energy output is essential for maintaining grid stability, optimizing energy storage dispatch, and reducing reliance on fossil fuel backup generation. This paper presents a novel deep learning framework that combines convolutional neural networks with attention-enhanced LSTM networks to forecast solar and wind power generation across 1-hour, 6-hour, and 24-hour horizons. Our model integrates multi-source meteorological inputs including satellite-derived cloud cover indices, numerical weather prediction outputs, and historical generation data. We validate our approach on five years of generation records from three solar farms and two wind parks located across Southeast Asia. Results demonstrate that our framework achieves a mean absolute percentage error (MAPE) of 4.1% for one-hour-ahead solar forecasting and 5.8% for wind forecasting, representing a 22% improvement over persistence baseline models and a 14% improvement over standard LSTM approaches. Integration of the forecasting system with an energy management platform leads to a 19% reduction in grid imbalance penalties during field trials.
+
+1. Introduction
+
+The global energy transition towards renewable sources is accelerating at an unprecedented pace. Solar photovoltaic capacity worldwide exceeded 1 terawatt in 2022, and wind energy capacity reached approximately 900 gigawatts. Despite this dramatic growth, the variable and non-dispatchable nature of solar and wind generation poses fundamental challenges for power system operators who must continuously balance supply and demand across interconnected grids.
+
+Unlike conventional thermal or hydroelectric generators, renewable energy sources cannot be controlled or dispatched on demand. Solar irradiance fluctuates with cloud coverage, atmospheric particles, and the diurnal cycle, while wind speed varies according to synoptic weather patterns, local terrain effects, and turbulent boundary layer dynamics. These fluctuations create uncertainty in supply forecasts, which grid operators must compensate for by maintaining expensive spinning reserves or curtailing renewable output.
+
+Accurate short-term energy forecasting bridges the gap between the variability of renewable sources and the operational requirements of modern power grids. By predicting generation output with sufficient accuracy across 1-hour to 24-hour time horizons, grid operators can schedule conventional generation more efficiently, optimize battery energy storage system dispatch, participate in day-ahead electricity markets, and reduce frequency and voltage deviations.
+
+Recent advances in deep learning have opened new possibilities for energy forecasting. Unlike traditional statistical methods such as ARIMA or exponential smoothing, deep neural networks can automatically learn complex non-linear relationships between meteorological variables and energy generation without requiring explicit physical modeling of the energy conversion process. Convolutional neural networks have demonstrated exceptional capability in extracting spatial patterns from gridded meteorological data, while LSTM networks excel at capturing temporal dependencies in time series.
+
+This paper contributes a unified deep learning architecture that integrates both spatial and temporal feature extraction for multi-horizon renewable energy forecasting. Our attention mechanism learns to weight historical observations and meteorological features according to their predictive relevance, adapting dynamically to seasonal and weather regime changes.
+
+2. Methodology
+
+Our forecasting framework operates in three stages: multi-source data integration and preprocessing, deep learning model architecture, and uncertainty quantification.
+
+2.1 Data Sources and Preprocessing
+
+Our model ingests four categories of input data. Historical generation data consists of 5-minute interval power output measurements from each generation site, resampled to hourly resolution. Numerical Weather Prediction (NWP) data is sourced from the European Centre for Medium-Range Weather Forecasts (ECMWF) ERA5 reanalysis product, providing gridded fields of global horizontal irradiance, direct normal irradiance, surface temperature, wind speed at 10m and 100m height, relative humidity, and total cloud cover at 0.25-degree spatial resolution. Satellite imagery is obtained from the Himawari-8 geostationary meteorological satellite, providing 10-minute interval cloud optical depth and cloud top height products. Sky camera images from fish-eye cameras installed at each site supplement the satellite data for very short-term local cloud tracking.
+
+Preprocessing includes temporal alignment of all data sources to a common 1-hour timestep, spatial interpolation of NWP fields to site locations using bilinear interpolation, removal of low-quality measurements flagged by instrument quality control algorithms, and normalization of all inputs to zero mean and unit standard deviation computed from training data statistics.
+
+2.2 Deep Learning Architecture
+
+Our architecture consists of three parallel processing branches that are merged before the final forecast head. The first branch is a ConvLSTM network that processes sequences of gridded NWP fields, extracting both spatial patterns (e.g., cloud front propagation patterns) and temporal evolution (e.g., diurnal irradiance cycle). The second branch is a standard LSTM network with multi-head self-attention that processes site-level time series including historical generation, local temperature, and sky camera features. The third branch is a dense embedding network that encodes static site characteristics including installed capacity, panel tilt and azimuth angles, hub height, and geographic coordinates.
+
+The three branch outputs are concatenated and passed through a temporal attention layer that learns to assign relative importance to different past timesteps. A final multi-layer perceptron produces probabilistic forecasts in the form of 10th, 50th, and 90th percentile predictions for each forecast horizon.
+
+2.3 Training and Evaluation
+
+The model is trained on 4 years of historical data from 2018 to 2021, with 2022 data held out for testing. We use the pinball loss function, which simultaneously optimizes all three quantile predictions. Training uses the Adam optimizer with a learning rate of 0.001, batch size of 64, and early stopping based on validation set performance.
+
+Forecast accuracy is evaluated using Mean Absolute Error (MAE), Root Mean Square Error (RMSE), Mean Absolute Percentage Error (MAPE), and the Skill Score relative to a naive persistence baseline model.
+
+3. Results
+
+3.1 Forecasting Accuracy
+
+For 1-hour-ahead solar power forecasting, our framework achieves a MAPE of 4.1% averaged across the three solar farm sites, representing a 22% improvement over the persistence baseline (5.3% MAPE) and a 14% improvement over a standard LSTM model (4.8% MAPE). For 6-hour-ahead forecasting, MAPE increases to 8.7%, and for 24-hour-ahead forecasting it reaches 12.4%, which remains competitive with the best published methods on comparable datasets.
+
+For wind power forecasting at the two wind park sites, 1-hour-ahead MAPE is 5.8%, which improves to 5.1% during periods when ECMWF NWP forecasts show high skill. The skill gap between solar and wind forecasting reflects the more complex and less predictable nature of wind turbulence at the scale relevant to individual turbine performance.
+
+3.2 Uncertainty Quantification
+
+The reliability of our probabilistic forecasts is evaluated using the pinball score and calibration curves. Our 80% prediction intervals achieve a coverage rate of 81.3%, confirming that the model's uncertainty estimates are well-calibrated. During periods of rapid weather transitions, interval widths increase appropriately, reflecting genuine forecast uncertainty.
+
+3.3 Grid Integration Trial
+
+During a six-month field trial conducted in collaboration with a regional grid operator, the forecasting system was integrated with an energy management platform controlling a 50 MWh battery storage system. Using our forecasts to optimize storage charge/discharge scheduling, grid imbalance penalties were reduced by 19% compared to the period before integration, and renewable curtailment decreased by 11%.
+
+4. Conclusion
+
+We have presented a deep learning forecasting framework for short-term solar and wind energy output prediction that integrates multi-source meteorological data through a multi-branch convolutional-recurrent architecture with attention mechanisms. Our approach achieves state-of-the-art accuracy across multiple forecast horizons and generation site types.
+
+The probabilistic nature of our forecasts provides grid operators not only with point estimates but also with calibrated uncertainty bounds that enable risk-aware scheduling decisions. Integration with an energy management system demonstrated measurable real-world benefits in terms of reduced grid imbalance penalties and renewable curtailment.
+
+Future research will investigate the incorporation of ensemble NWP inputs to better represent forecast uncertainty originating from atmospheric model limitations, as well as transfer learning approaches that enable rapid adaptation of pretrained models to new generation sites with limited historical data.
+
+References
+
+[1] Voyant, C., Notton, G., Kalogirou, S., Nivet, M. L., Paoli, C., Motte, F., & Fouilloy, A. (2017). Machine learning methods for solar radiation forecasting: A review. Renewable Energy, 105, 569-582.
+[2] Wang, H., Yi, H., Peng, J., Wang, G., Liu, Y., Jiang, H., & Liu, W. (2017). Deterministic and probabilistic forecasting of photovoltaic power based on deep convolutional neural network. Energy Conversion and Management, 153, 409-422.
+[3] Shi, X., Chen, Z., Wang, H., Yeung, D. Y., Wong, W. K., & Woo, W. C. (2015). Convolutional LSTM network: A machine learning approach for precipitation nowcasting. Advances in Neural Information Processing Systems, 28.
+[4] Hewamalage, H., Bergmeir, C., & Bandara, K. (2021). Recurrent neural networks for time series forecasting: Current status and future directions. International Journal of Forecasting, 37(1), 388-427.
+[5] Hersbach, H., Bell, B., Berrisford, P., et al. (2020). The ERA5 global reanalysis. Quarterly Journal of the Royal Meteorological Society, 146(730), 1999-2049.
+[6] Vaswani, A., Shazeer, N., Parmar, N., et al. (2017). Attention is all you need. Advances in Neural Information Processing Systems, 30.
+[7] Lago, J., De Ridder, F., & De Schutter, B. (2018). Forecasting spot electricity prices: Deep learning approaches and empirical comparison of traditional algorithms. Applied Energy, 221, 386-405.
+[8] IRENA. (2022). Renewable Power Generation Costs in 2021. International Renewable Energy Agency, Abu Dhabi.
+[9] Zhang, Y., & Wang, J. (2018). K-nearest neighbors and a kernel density estimator for GEFCom2014 probabilistic wind power forecasting. International Journal of Forecasting, 32(3), 1017-1024.
+[10] Wan, C., Zhao, J., Song, Y., Xu, Z., Lin, J., & Hu, Z. (2014). Photovoltaic and solar power forecasting for smart grid energy management. CSEE Journal of Power and Energy Systems, 1(4), 38-46.

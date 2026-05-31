@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 
 from config import NODES, K, N, P, BENCHMARK_RUNS, RESULTS_DIR
 from client import run_client
-from pq_channel import PQ_AVAILABLE
+from pq_channel import PQ_AVAILABLE, get_channel_mode_label
 
 
 def run_benchmark(ui_callbacks: dict) -> dict:
@@ -49,7 +49,7 @@ def run_benchmark(ui_callbacks: dict) -> dict:
     os.makedirs(RESULTS_DIR, exist_ok=True)
 
     results = {}
-    k_values = [2, 3, 4, 5]
+    k_values = list(range(K, N + 1))
     modes = ["classic"]
     if PQ_AVAILABLE:
         modes.append("pq")
@@ -108,7 +108,7 @@ def run_benchmark(ui_callbacks: dict) -> dict:
         means = [results.get((mode, k), (0, 0))[0] for k in k_values]
         stds  = [results.get((mode, k), (0, 0))[1] for k in k_values]
         offset = (idx - (len(modes) - 1) / 2) * width
-        label = "Classic (AES-GCM)" if mode == "classic" else "PQ (ML-KEM-768)"
+        label = "Classic (AES-GCM)" if mode == "classic" else f"PQ ({get_channel_mode_label()})"
         bars = ax.bar(
             [p + offset for p in x_pos],
             means, width,
@@ -125,7 +125,7 @@ def run_benchmark(ui_callbacks: dict) -> dict:
     ax.set_ylabel("Mean Reconstruction Latency (ms)",
                   color="white", fontsize=12)
     ax.set_xlabel("Threshold K", color="white", fontsize=12)
-    ax.set_title("Reconstruction Latency: Classic vs ML-KEM-768 Hardened (N=5)",
+    ax.set_title(f"Reconstruction Latency: Classic vs {get_channel_mode_label()} Hardened (N=5)",
                  color="white", fontsize=14, fontweight="bold")
     ax.set_xticks(list(x_pos))
     ax.set_xticklabels(k_values, color="white")
@@ -186,13 +186,13 @@ def run_benchmark(ui_callbacks: dict) -> dict:
     bars2 = ax.barh(
         [p - height / 2 for p in y_pos],
         pq_sizes, height,
-        label="PQ (ML-KEM-768)",
+        label=f"PQ ({get_channel_mode_label()})",
         color="#FF6B6B",
         edgecolor="white", linewidth=0.5
     )
 
     ax.set_xlabel("Size in bytes", color="white", fontsize=12)
-    ax.set_title("Share Exchange Size: Classic vs ML-KEM-768 Hardened",
+    ax.set_title(f"Share Exchange Size: Classic vs {get_channel_mode_label()} Hardened",
                  color="white", fontsize=14, fontweight="bold")
     ax.set_yticks(list(y_pos))
     ax.set_yticklabels(categories, color="white")

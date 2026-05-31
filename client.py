@@ -15,7 +15,7 @@ from utils import send_msg, recv_msg, bytes_to_hex, hex_to_bytes, \
                   int_to_hex, hex_to_int
 from shamir import reconstruct_secret
 from crypto_wrap import decrypt_certificate
-from pq_channel import PQChannel
+from pq_channel import PQChannel, get_channel_mode_label
 
 
 def run_client(mode: str = "pq",
@@ -56,7 +56,7 @@ def run_client(mode: str = "pq",
 
     nodes_to_try = override_nodes if override_nodes else NODES
 
-    mode_str = "ML-KEM-768" if mode == "pq" else "Classic"
+    mode_str = get_channel_mode_label() if mode == "pq" else "Classic"
     step(f"Mode: {mode_str} | Threshold: K={K} of N={len(nodes_to_try)}")
     if ui_callbacks: print()
 
@@ -98,7 +98,7 @@ def run_client(mode: str = "pq",
                 tcp_disconnect(nid)
 
                 # b. Encapsulate shared secret
-                tcp_handshake(nid, "KEM Encapsulation (ML-KEM-768)")
+                tcp_handshake(nid, f"KEM Encapsulation ({get_channel_mode_label()})")
                 ciphertext, shared_secret = PQChannel.encapsulate(pubkey)
 
                 # c. Request encrypted share (new connection)

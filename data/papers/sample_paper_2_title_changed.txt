@@ -1,0 +1,26 @@
+Machine Learning Approach for Equipment Failure Prediction in Smart Factories
+
+Authors: Ankit Rao, Meera Sharma, Rahul Nair
+Conference: National Conference on Intelligent Industrial Systems
+Year: 2025
+Keywords: predictive maintenance, machine learning, industrial machines, sensor data, fault detection
+
+Abstract
+Predictive maintenance is an important technique for reducing unexpected machine failure in industrial environments. This paper presents a machine learning based predictive maintenance system that uses sensor readings such as temperature, vibration, rotational speed, torque, and tool wear to detect abnormal machine behaviour. The proposed model analyses real-time machine data and classifies the machine condition as normal, warning, or critical. The objective is to improve equipment reliability, reduce downtime, and support timely maintenance decisions.
+
+Introduction
+Modern industries depend on continuous machine operation for productivity and quality. Unexpected breakdowns lead to production loss, increased maintenance cost, and poor equipment utilization. Traditional preventive maintenance is performed at fixed intervals and may replace healthy parts unnecessarily. Predictive maintenance solves this problem by using sensor data and machine learning models to estimate the health of equipment before failure occurs.
+
+Methodology
+The proposed system collects machine parameters such as air temperature, process temperature, rotational speed, torque, tool wear, and vibration indication. The data is cleaned and normalized before being passed to a machine learning classification model. The model learns patterns from historical machine failure data and predicts the current condition of the equipment. Based on the prediction output, the system generates alerts for normal, warning, and critical states. The system also calculates operational indicators to support maintenance planning.
+
+Results
+The experimental analysis shows that the predictive maintenance model can identify abnormal machine behaviour before actual failure. High temperature, excessive torque, increased vibration, and higher tool wear were observed as important indicators of machine degradation. The system provides early warning alerts and helps maintenance engineers take corrective action. The results show reduced unplanned downtime and improved machine monitoring.
+
+Conclusion
+This paper demonstrates that machine learning based predictive maintenance can improve industrial machine reliability by combining sensor data, machine learning, and real-time monitoring. The proposed system supports early fault detection and helps industries reduce maintenance cost and downtime.
+
+References
+[1] Machine learning for predictive maintenance.
+[2] Industrial sensor-based fault detection systems.
+[3] Artificial intelligence in smart manufacturing.
